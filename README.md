@@ -7,7 +7,9 @@ repository contains A, the block-by-block training run, fixed (non-learning)
 controllers used as baselines, `OuterEnv` (the training run presented as a
 Gymnasium environment, so that an outer agent B can act as the controller),
 the outer agent B (the same Double DQN, learning to act as the controller), and
-scripts to run many seeds and summarise them.
+scripts to run many seeds and summarise them. A second outer agent trained with
+AWAC (advantage-weighted actor-critic) was added later, together with scripts
+for its experiment (E7), its figures and the agent demonstration video.
 
 ## Setup
 
@@ -72,7 +74,13 @@ the same numbers (apart from the timing columns).
 - `dac/run.py`: command line to run one controller over many seeds in parallel and save CSV + JSON.
 - `dac/report.py`: command line to print the summary table and plot learning curves from saved CSVs.
 - `dac/outer_dqn.py`: the outer agent B — n-step transitions, training loop over parallel `OuterEnv`s, `LearnedController` (B used greedily as a controller), command line.
+- `dac/outer_awac.py`: the AWAC outer agent — critic, softmax actor, training loop (online, offline from a saved replay buffer, or both), `AWACController` (the trained actor used greedily as a controller), command line.
 - `dac/demo/render_pilot.py`: renders the video of A's CartPole behaviour under several controllers.
+- `dac/demo/render_learned.py`: the same kind of video for fixed settings, the score-gated rule, final B and AWAC on VAL seed 30.
+- `video/`: the agent demonstration video (`make_video.py` command line, `data.py` retrains and records the runs shown, `scenes.py` draws the parts, `style.py` colours, fonts and drawing helpers).
+- `scripts/e7_awac.sh`, `scripts/e7_awac.ps1`: experiment E7 (every AWAC training and its VAL evaluation), for Linux/macOS and Windows PowerShell.
+- `scripts/brief/awac_figures.py`: AWAC versions of the report figures.
+- `tests/test_outer_awac.py`: tests of the AWAC agent (targets, actor weights, offline loading, controller, command line).
 - `tests/`: pytest tests (buffer, TD targets, determinism, multipliers, evaluation isolation, truncation handling, `OuterEnv`, controllers, metrics, command-line parsing, the outer agent, one full-size learning check). `tests/test_golden.py` reruns the command lines and compares their output bit for bit with reference files in `tests/golden/`, written by `tests/make_golden.py` before the 2026-11-21 refactor; never regenerate them to make a test pass.
 
 ## Training the outer agent B
@@ -125,16 +133,89 @@ the same numbers (apart from the timing columns).
   `--period-levels` or `--dueling` uses them there too. `model=a.pt,b.pt`
   averages the Q-values of several trained B networks (an ensemble).
 
+## Training the AWAC outer agent
+
+```
+.venv/bin/python -m dac.outer_awac train --name awac_lronly_s0 --seed 0 --envs 11 --rounds 36 \
+    --n-step 10 --lr-levels 3e-5,1e-4,1e-3 --epsilon-levels 0.1
+.venv/bin/python -m dac.outer_awac evaluate --model results/outer/awac_lronly_s0/model.pt \
+    --seeds 30:60 --workers 10 --name val_awac_lronly_s0
+```
+
+- `train` takes the same options as `dac.outer_dqn` (`--envs`, `--rounds`,
+  `--n-step`, `--lr-levels`, `--epsilon-levels`, `--period-levels`, `--dueling`,
+  `--set`), so a run with the same `--seed` uses the same budget and the same
+  inner training seeds as B. AWAC-only options: `--temperature` (default 0.1;
+  smaller makes the actor follow the critic more greedily), `--max-weight`
+  (cap on the actor's weights, default 20) and `--actor-lr`.
+- `--offline-data results/outer/<run>/replay_buffer.npz` first trains on the
+  transitions logged by an earlier B or AWAC run (`--offline-updates` steps;
+  its `train_meta.json` must match this run's settings). With `--rounds 0` it
+  stops there, so no run of A is spent on training.
+- Writes to `results/outer/<name>/` in the same layout as B (`model.pt`,
+  `checkpoints/`, `train_log.csv`, `replay_buffer.npz`, `train_meta.json`).
+- `evaluate` runs the trained actor greedily on the given seeds and writes
+  `results/<name>.csv` and `.json` in the same format as `dac.run`
+  (controller `awac`), so `dac.report` and the figure scripts read them as usual.
+
+The whole of experiment E7 (online AWAC with two seeds, offline AWAC from
+`e3_lronly_s0`'s buffer at three temperatures, offline then online, and every
+VAL evaluation) is one script, about 3 hours on a laptop:
+
+```
+bash scripts/e7_awac.sh                                                   # Linux/macOS
+powershell -ExecutionPolicy Bypass -File scripts\e7_awac.ps1 -DryRun     # Windows: list the commands
+powershell -ExecutionPolicy Bypass -File scripts\e7_awac.ps1             # Windows: run them
+```
+
+AWAC is evaluated on the validation seeds 30–59 only: under our pre-declared
+rule an arm is run on the test seeds only if its VAL mean beats the score-gated
+rule, and no AWAC arm did. Compare arms with `dac.report` or `scripts/compare.py`
+(which accepts `a+b`, the per-seed mean of two files, only after the first file).
+
+Figures (PDFs in `report/brief_figs/`; a figure whose result files are missing
+is skipped with a message):
+
+```
+.venv/bin/python scripts/brief/awac_figures.py
+```
+
+## Demonstration videos
+
+Both need ffmpeg on the PATH (`ffmpeg -version` should work in the same
+terminal) and are run from the repository root.
+
+```
+.venv/bin/python -m video.make_video                  # the agent demonstration video
+.venv/bin/python -m dac.demo.render_learned           # four controllers side by side on VAL seed 30
+```
+
+`video.make_video` retrains A on one test seed (default 0) under final B
+(`p2_e3_lronly_s0`), random choices (`p2_random_lronly`) and fixed settings
+(`p2_noop`), recording A's greedy games, so every game and curve shown is a real
+run; the bar charts are read from the result files. It writes to `video/out/`:
+one MP4 per part (`01_title.mp4` … `07_end.mp4`), `00_full_video.mp4` (all parts
+joined), `commentary.txt` (a timed script for a voiceover) and `data.pkl` (the
+recorded runs, reused on the next run). Options: `--seed N` shows another test
+seed, `--suggest-seeds` ranks the test seeds from the recorded results without
+retraining, `--segments 3 4` re-renders only some parts, `--retrain` redoes the
+runs of A. Re-running on another computer gives slightly different runs than the
+recorded ones; the script prints both AUCs.
+
+`render_learned` writes `dac/demo/cartpole-learned-controllers.mp4`.
+
 ## What we implemented and what is third-party
 
 Written for this project: the Double DQN agent (network, replay buffer, TD
 targets, update step), the block-by-block training run and its evaluation, the
 outer environment, the controllers, the outer agent B (which reuses the same
-Double DQN code), and the run and report scripts.
+Double DQN code), the AWAC outer agent (implemented from Nair et al., 2020),
+the run and report scripts, the figure scripts and the video scripts.
+Generative AI use is declared in Section 8 of the report.
 
 Third-party libraries, used for generic functionality only: PyTorch provides
 tensors, automatic differentiation and the Adam optimiser; Gymnasium provides
 the CartPole simulation and the environment interface; NumPy provides arrays
-and random number generators; Matplotlib draws the plots; pytest runs the
-tests. No third-party reinforcement learning implementation is used, and no
+and random number generators; Matplotlib draws the plots; Pillow draws the
+video frames and ffmpeg encodes them; pytest runs the tests. No third-party reinforcement learning implementation is used, and no
 code was copied or adapted from other repositories.

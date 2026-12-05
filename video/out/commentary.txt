@@ -1,0 +1,28 @@
+Commentary for the demonstration video (written by make_video.py from the runs and results shown).
+TEST seed 0. About 2.5 spoken words per second fits each part; '(fits)' or '(long)' says how
+this text compares. If a line runs long, trim it, or freeze the part's last frame in your editor.
+
+Checked against the data: 'above', 'below' and 'level with' come from the report's paired 95% CIs.
+
+[0:00.0 - 0:06.5]  01_title.mp4  (6.5 s, 15 words, fits)
+In our project, one reinforcement-learning agent, B, learns to control how another agent, A, learns.
+
+[0:06.5 - 0:17.8]  02_a_learns.mp4  (11.3 s, 28 words, fits)
+A is a Double DQN learning CartPole. Untrained, it drops the pole after 9 steps. After thirty blocks of training, from the same start, it balances all 500.
+
+[0:17.8 - 0:40.5]  03_b_learns.mp4  (22.7 s, 54 words, fits)
+B's job is to choose A's learning rate before every block. On the left, B before training, choosing at random; on the right, trained B, on the same seed. The strips show the learning rate each one chose. On this seed, trained B's run scores an AUC of 0.67, against 0.14 for random choices.
+
+[0:40.5 - 0:56.7]  04_b_acts.mp4  (16.2 s, 40 words, fits)
+Against fixed settings, the two runs are identical until B acts. After block 14, A scores 175, and B responds by cutting the learning rate to 1e-4. From there the runs separate: AUC 0.66 with fixed settings, 0.67 with B.
+
+[0:56.7 - 1:10.9]  05_b_training.mp4  (14.2 s, 33 words, fits)
+B had to learn this itself. Each point is one round of B's training, over both training seeds; early rounds are mostly random choices. By round 19, A's runs first beat fixed settings.
+
+[1:10.9 - 1:24.4]  06_results.mp4  (13.5 s, 33 words, fits)
+Across all thirty test seeds, final B scores 0.62: above random choices, above fixed settings, and level with the hand-made score-gated rule. AWAC, which we added later, was compared on validation seeds only.
+
+[1:24.4 - 1:31.8]  07_end.mp4  (7.4 s, 17 words, fits)
+So A learns to balance the pole, and B learns how to train it. Thanks for watching.
+
+Total: 1:31.8
