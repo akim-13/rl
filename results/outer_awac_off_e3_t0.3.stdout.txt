@@ -1,0 +1,2 @@
+offline: 10000 updates on 11880 logged transitions: critic loss 2.8894->1.2887 actor loss 1.6761->0.3535 mean |A| 0.283 weight mean 0.90 (capped 0.1%) | 16 s
+wrote results\outer\awac_off_e3_t0.3/model.pt, checkpoints/, train_log.csv, replay_buffer.npz, train_meta.json
