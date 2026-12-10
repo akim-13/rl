@@ -1,0 +1,87 @@
+{
+  "seed": 0,
+  "outer_config": {
+    "n_envs": 11,
+    "rounds": 0,
+    "hidden": [
+      64,
+      64
+    ],
+    "gamma": 0.99,
+    "critic_lr": 0.0005,
+    "actor_lr": 0.0005,
+    "buffer_size": 50000,
+    "batch_size": 64,
+    "learning_starts": 330,
+    "updates_per_step": 11,
+    "target_update_every": 250,
+    "grad_clip": 10.0,
+    "n_step": 10,
+    "epsilon_levels": [
+      0.1
+    ],
+    "lr_levels": [
+      3e-05,
+      0.0001,
+      0.001
+    ],
+    "period_levels": null,
+    "dueling": false,
+    "temperature": 0.1,
+    "max_weight": 20.0,
+    "offline_updates": 10000
+  },
+  "inner_config": {
+    "env_id": "CartPole-v1",
+    "hidden": [
+      64,
+      64
+    ],
+    "gamma": 0.99,
+    "buffer_size": 10000,
+    "batch_size": 64,
+    "learning_starts": 500,
+    "target_update_every": 100,
+    "double_dqn": true,
+    "dueling": false,
+    "grad_clip": 10.0,
+    "lr_init": 0.001,
+    "eps_init": 0.1,
+    "lr_min": 1e-05,
+    "lr_max": 0.01,
+    "eps_min": 0.01,
+    "eps_max": 1.0,
+    "block_steps": 1000,
+    "n_blocks": 30,
+    "eval_episodes": 10,
+    "eval_seed": 10000,
+    "score_max": 500.0,
+    "solved_threshold": 475.0
+  },
+  "algorithm": "awac",
+  "actions": [
+    [
+      3e-05,
+      0.1
+    ],
+    [
+      0.0001,
+      0.1
+    ],
+    [
+      0.001,
+      0.1
+    ]
+  ],
+  "offline_data": "results\\outer\\e3_lronly_s0\\replay_buffer.npz",
+  "offline_transitions": 11880,
+  "inner_runs": 0,
+  "transitions": 0,
+  "gradient_steps": 10000,
+  "wall_seconds": 20.16248890000861,
+  "versions": {
+    "torch": "2.15.0+cpu",
+    "gymnasium": "1.4.0",
+    "numpy": "2.5.5"
+  }
+}
